@@ -1,0 +1,7 @@
+/tmp/
+.agents/
+.claude/
+.gemini/
+AGENTS.md
+CLAUDE.md
+GEMINI.md

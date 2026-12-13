@@ -1,0 +1,233 @@
+# Home Media Server & Torrent Setup Prompt (Windows + Android)
+
+> **How to use this kit on the target Windows PC:**
+> 1. Copy the entire `media-server-setup-kit/` folder (containing `SETUP_PROMPT.md`, `qbittorrent-export.json`, `apply-qbittorrent-export.ps1`, and `search-plugins/`) onto the target Windows PC.
+> 2. Open Claude (with **Computer Use** + **Claude in Chrome** enabled) or Codex (with terminal + browser/desktop automation) in that folder.
+> 3. Paste the prompt below and follow the interactive prompts (you will enter router and app passwords directly in the browser/app UI—never in chat).
+
+---
+
+## Copy-Pasteable Agent Prompt
+
+```markdown
+You are setting up a complete local-network media server and torrent stack on this Windows PC (and optionally on the user's Android phones).
+
+### Tool Routing Rules
+- **Terminal / PowerShell**: Use for network discovery, `winget` installations, Windows Firewall rules, file/config imports, and ADB installs.
+- **Browser Automation (Claude in Chrome / equivalent)**: Use for the router admin panel (Phase 1), Jellyfin initial setup wizard (Phase 3), and verifying qBittorrent WebUI (Phase 4).
+- **Desktop GUI Automation (Claude Computer Use / equivalent)**: Use for qBittorrent GUI password entry & Search plugin verification (Phase 4) and Moonfin desktop setup & preferences (Phase 5).
+- **Security & Credential Rule**: NEVER ask the user to type passwords into chat. Whenever a login or password creation screen appears (router admin page, Jellyfin admin account, qBittorrent WebUI password, Moonfin sign-in), open the screen, pause, and ask the user to type their credentials directly into the UI, then tell you to continue.
+
+---
+
+### Phase 0: Quick User Intake (Ask Once Before Starting)
+Before making changes, ask the user these concise questions in a single message:
+1. **Media Library Paths**: Exact Windows folder paths for Jellyfin libraries (e.g., Movies, TV Series, Photos, Music — skip any they don't use).
+2. **qBittorrent Preferences**:
+   - Default download folder (e.g., `D:\Torrent`) and optional `.torrent` backup folder (e.g., `D:\Torrent\Files`, or none).
+   - Preferred WebUI port (default `2207`) and WebUI username.
+   - Whether to import the saved search history list from `qbittorrent-export.json` (search plugins will be installed either way).
+3. **Moonfin Preferences**:
+   - Theme / interface style (e.g., Dark, Glass/Modern, Desktop UI scale).
+   - Home screen options (poster size, hide watched items in recent rows, media bar / previews, series thumbnails).
+   - Playback defaults (preferred audio language, subtitle language & mode: Default / Smart / Always / Forced).
+   - Optional: Seerr/Jellyseerr URL or gamepad navigation.
+4. **Android Phones**: Which Android phones should get **Moonfin**, **qBitController**, and the **DeskDeck CA certificate**, and whether they prefer **USB/ADB auto-install** or **Google Play / direct APK links**.
+5. **DeskDeck Preferences**:
+   - Install folder on Windows (default `C:\DeskDeck`).
+   - DeskDeck username(s) (passwords will be entered directly by the user in PowerShell, never in chat) and which Windows apps to wire into DeskDeck (e.g., Jellyfin, Moonfin, qBittorrent, Chrome, etc.).
+   - Whether to enable silent auto-start on Windows boot (`install-startup.ps1`).
+
+Wait for the user's answers, then proceed phase by phase.
+
+---
+
+### Phase 1: Reserve Static Local IP on Router (by MAC Address)
+1. Run this PowerShell snippet to detect the active network adapter, MAC address, current IPv4, and router gateway IP:
+   ```powershell
+   $route = Get-NetRoute -DestinationPrefix "0.0.0.0/0" | Sort-Object RouteMetric | Select-Object -First 1
+   $nic = Get-NetAdapter -InterfaceIndex $route.InterfaceIndex
+   $ip = (Get-NetIPAddress -InterfaceIndex $route.InterfaceIndex -AddressFamily IPv4 | Select-Object -First 1).IPAddress
+   [PSCustomObject]@{
+     Adapter = $nic.Name
+     Description = $nic.InterfaceDescription
+     MAC = $nic.MacAddress
+     CurrentIP = $ip
+     Gateway = $route.NextHop
+   } | Format-List
+   ```
+2. Ensure the active network profile is set to **Private** (so LAN-only firewall rules apply):
+   ```powershell
+   Get-NetConnectionProfile -InterfaceIndex $route.InterfaceIndex
+   # If NetworkCategory is Public, elevate and run:
+   # Set-NetConnectionProfile -InterfaceIndex $route.InterfaceIndex -NetworkCategory Private
+   ```
+3. Open `http://<Gateway>` (or `https://<Gateway>` if redirected) using **Claude in Chrome**.
+4. **Pause and ask the user** to enter the router username and password directly in the browser login page, and notify you once logged in.
+5. Navigate to the router's **DHCP / LAN / Address Reservation / Static DHCP** section.
+6. Create a new reservation binding this PC's **MAC address** to `<CurrentIP>` (or a user-preferred static IP in the same subnet). Save/apply.
+   - If the router warns that a reboot is required, ask the user before rebooting.
+7. Verify the reserved IP is active (`ipconfig /all` or `Get-NetIPAddress`). Record this IP as `<RESERVED_LAN_IP>` for all remaining phases.
+
+---
+
+### Phase 2: Install Apps on Windows PC & Android Phones
+
+#### 2A. Windows PC (via `winget`)
+Install Jellyfin Server, Moonfin, qBittorrent, Python 3 (required by qBittorrent's Search engine), plus Node.js LTS and Git (required for DeskDeck + OpenSSL CA certificate generation). Always pass `--source winget` so fresh Windows 11 installs without Microsoft Store sign-in do not fail on `msstore`:
+```powershell
+winget install --id Jellyfin.Server --exact --source winget --accept-package-agreements --accept-source-agreements
+winget install --id Moonfin.Moonfin --exact --source winget --silent --override "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" --accept-package-agreements --accept-source-agreements
+winget install --id qBittorrent.qBittorrent --exact --source winget --accept-package-agreements --accept-source-agreements
+winget install --id Python.Python.3.13 --exact --source winget --accept-package-agreements --accept-source-agreements
+winget install --id OpenJS.NodeJS.LTS --exact --source winget --accept-package-agreements --accept-source-agreements
+winget install --id Git.Git --exact --source winget --accept-package-agreements --accept-source-agreements
+```
+Verify real Python is installed (not Windows 11's `WindowsApps\python.exe` Microsoft Store stub): refresh `PATH` and confirm `python --version` outputs `Python 3.x`.
+Fallback official downloads if `winget` is unavailable for any package (always use `curl.exe -sSL` or a browser, and pick `x64` installers — never `ARM64` on x64 PCs):
+- Jellyfin Server: `https://repo.jellyfin.org/files/server/windows/latest-stable/amd64/` (`jellyfin_*_windows-x64.exe`)
+- Moonfin: `https://github.com/Moonfin-Client/Moonfin-Core/releases` (`Moonfin_Windows_v*.exe`, NOT `WindowsARM64`)
+- qBittorrent: `https://www.qbittorrent.org/download` (if scripting SourceForge, pass `-A "Wget/1.21"` to `curl.exe -sSL` and verify file size > 10 MB)
+- Python 3: `https://www.python.org/downloads/windows/`
+- Node.js LTS: `https://nodejs.org/` | Git for Windows: `https://git-scm.com/download/win`
+
+#### 2B. Windows Firewall (LAN-Only Rules — Requires Admin)
+Allow inbound access **strictly on Private networks and LocalSubnet only**:
+```powershell
+New-NetFirewallRule -DisplayName "Jellyfin Server (LAN Only)" -Direction Inbound -Protocol TCP -LocalPort 8096 -Profile Private -RemoteAddress LocalSubnet -Action Allow
+New-NetFirewallRule -DisplayName "qBittorrent WebUI (LAN Only)" -Direction Inbound -Protocol TCP -LocalPort <WEBUI_PORT> -Profile Private -RemoteAddress LocalSubnet -Action Allow
+```
+
+#### 2C. Android Phones (Moonfin + qBitController)
+For each Android phone requested by the user:
+- **If using USB / ADB**:
+  1. Verify connection with `adb devices -l`.
+  2. Download the latest universal/arm64 APKs from:
+     - Moonfin: `https://github.com/Moonfin-Client/Moonfin-Core/releases/latest`
+     - qBitController: `https://github.com/Bartuzen/qBitController/releases/latest`
+  3. Install on each target serial:
+     ```powershell
+     adb -s <SERIAL> install -r <moonfin.apk>
+     adb -s <SERIAL> install -r <qbitcontroller.apk>
+     ```
+- **If using Play Store / manual install**:
+  Give the user these direct links (or display QR codes in Chrome):
+  - Moonfin: Google Play (`Moonfin`) or `https://github.com/Moonfin-Client/Moonfin-Core/releases/latest`
+  - qBitController: `https://play.google.com/store/apps/details?id=com.bartuzen.qbitcontroller` or `https://github.com/Bartuzen/qBitController/releases/latest`
+
+---
+
+### Phase 3: Setup Jellyfin (Movies, Series, Photos, etc.)
+1. Ensure Jellyfin Server is running (start it from Start Menu if not running as a service) and verify `http://localhost:8096` responds.
+2. Open `http://localhost:8096` in **Claude in Chrome**.
+3. Walk through the Jellyfin Setup Wizard:
+   - Select preferred display language.
+   - On the **Create Admin User** screen, **pause and let the user type their username & password directly in Chrome**.
+   - On **Media Libraries**, click **Add Media Library** for every folder the user provided in Phase 0, matching the right content type (`Movies`, `Shows`, `Photos`, `Music`, `Home videos and photos`).
+   - Select preferred metadata language/country.
+   - On **Remote Access**, keep **"Allow remote connections to this server"** unchecked if the user wants LAN-only access (or follow their preference) and uncheck automatic port mapping (UPnP).
+   - Finish the wizard and sign in.
+4. Trigger a library scan (`Dashboard -> Libraries -> Scan All Libraries`) and confirm `http://<RESERVED_LAN_IP>:8096` is reachable.
+
+---
+
+### Phase 4: Setup qBittorrent (LAN-Only WebUI + Settings + Search Plugins & Saved Searches)
+1. Read `qbittorrent-export.json` in this setup kit folder (along with `search-plugins/fitgirl_repacks.py`, `fitgirl_repacks.ico`, `snowfl.py`, `snowfl.ico`).
+2. Make sure qBittorrent is **closed** (`Stop-Process -Name qbittorrent -ErrorAction SilentlyContinue`).
+3. Apply the export bundle using the bundled helper script (or apply `qbittorrent-export.json` directly):
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\apply-qbittorrent-export.ps1 `
+     -ExportJson .\qbittorrent-export.json `
+     -PluginsDir .\search-plugins `
+     -ReservedLanIp "<RESERVED_LAN_IP>" `
+     -WebUiPort <WEBUI_PORT> `
+     -WebUiUsername "<WEBUI_USERNAME>" `
+     -DefaultSavePath "<DEFAULT_SAVE_PATH>" `
+     -TorrentBackupDir "<TORRENT_BACKUP_DIR>" `
+     -ImportSearchHistory   # omit this flag if the user does not want saved search history imported
+   ```
+   Verify that `WebUI\Address=<RESERVED_LAN_IP>`, `WebUI\UseUPnP=false`, and `Preferences\Search\SearchEnabled=true` are set in `%APPDATA%\qBittorrent\qBittorrent.ini`.
+4. Launch qBittorrent and use **Claude Computer Use**:
+   - Open `Tools -> Options -> Web UI`.
+   - Confirm IP address is `<RESERVED_LAN_IP>`, Port is `<WEBUI_PORT>`, UPnP is **unchecked**, and Username is `<WEBUI_USERNAME>`.
+   - **Pause and ask the user** to type their chosen WebUI password into the Password field, then click **OK** (this lets qBittorrent generate a proper PBKDF2 hash).
+   - Switch to the **Search** tab (enable `View -> Search Engine` if not visible), click **Search plugins...**, and confirm built-in engines plus `fitgirl_repacks` and `snowfl` appear and are enabled. Click **Check for updates** if desired.
+5. Open `http://<RESERVED_LAN_IP>:<WEBUI_PORT>` in **Claude in Chrome** and confirm the WebUI login page loads and works over the LAN IP.
+
+---
+
+### Phase 5: Setup Moonfin (Per User's Preferences)
+1. Launch **Moonfin** on Windows and use **Claude Computer Use**:
+   - Add the Jellyfin server URL: `http://<RESERVED_LAN_IP>:8096`.
+   - **Pause and let the user sign in** with their Jellyfin username and password directly in Moonfin.
+   - Open Moonfin **Settings** and apply every preference the user gave in Phase 0 (interface layout/style, theme, desktop UI scale, poster sizes, home rows / hide watched, media bar/preview mode, preferred audio & subtitle languages/mode, optional Seerr/gamepad settings).
+   - Return to Home and verify the user's Jellyfin libraries render cleanly.
+
+---
+
+### Phase 6: Setup DeskDeck + HTTPS CA Certificate (Windows & Android)
+1. Clone DeskDeck into `<DESKDECK_DIR>` (default `C:\DeskDeck`) and initialize config:
+   ```powershell
+   git clone https://github.com/raghavsatyadev/DeskDeck.git C:\DeskDeck
+   cd C:\DeskDeck
+   Copy-Item .\config.example.json .\config.json
+   ```
+2. Build the native Windows helper (`win\DeskHelper.exe`, uses built-in .NET Framework `csc.exe`):
+   ```powershell
+   npm run build:helper
+   ```
+3. Generate DeskDeck's name-constrained local Root CA (`certs\deskdeck-ca.crt`) and HTTPS server certificate (`certs\server.crt`) bound to `<RESERVED_LAN_IP>`:
+   ```powershell
+   .\scripts\setup-certs.ps1 -WifiIp "<RESERVED_LAN_IP>"
+   ```
+   This creates HTTPS certs for `https://deskdeck.<DASHED_LAN_IP>.nip.io:8443` and `https://<COMPUTERNAME>.local:8443` (where `<DASHED_LAN_IP>` replaces `.` with `-`, e.g. `192-168-1-101`).
+   - *Note*: The Root CA is name-constrained to `nip.io`, `.local`, `localhost`, `192.168.0.0/16`, `10.0.0.0/8`, and `127.0.0.0/8` (standard home router subnets). If the target LAN uses `172.16.0.0/12`, add `permitted;IP:172.16.0.0/255.240.0.0` to `setup-certs.ps1` before running it. Run `setup-certs.ps1` directly without `2>&1` under `$ErrorActionPreference = "Stop"` (OpenSSL writes normal keygen progress dots to stderr).
+4. **Install the DeskDeck Root CA certificate on Windows** (requires Administrator PowerShell so Windows/Chrome/Edge trust DeskDeck HTTPS + Passkeys with zero cert warnings):
+   ```powershell
+   Import-Certificate -FilePath "C:\DeskDeck\certs\deskdeck-ca.crt" -CertStoreLocation "Cert:\LocalMachine\Root"
+   ```
+   Verify installation:
+   ```powershell
+   Get-ChildItem Cert:\LocalMachine\Root | Where-Object { $_.Subject -eq 'CN=DeskDeck' }
+   ```
+5. Create DeskDeck's Wi-Fi-only Windows Firewall rules (TCP `8420` HTTP + TCP `8443` HTTPS, `Profile=Private`, `InterfaceType=Wireless`, requires Admin):
+   ```powershell
+   .\scripts\setup-firewall.ps1
+   ```
+6. **Set DeskDeck login credentials**: Pause and ask the user to run this command directly in their PowerShell window (so their password never enters chat):
+   ```powershell
+   npm run set-auth -- <DESKDECK_USERNAME> <DESKDECK_PASSWORD>
+   ```
+   Also wire any requested apps (e.g., Moonfin, qBittorrent, Chrome) into `config.json` using `npm run apps -- add ...` or editing `config.json`, and configure `users` permissions per the user's Phase 0 preferences.
+7. Enable silent auto-start on Windows boot (if requested) and start DeskDeck:
+   ```powershell
+   .\scripts\install-startup.ps1
+   ```
+   Verify `https://deskdeck.<DASHED_LAN_IP>.nip.io:8443` (or `https://localhost:8443`) loads cleanly in **Claude in Chrome** with a trusted HTTPS lock icon.
+8. **Install the DeskDeck Root CA certificate on every Android phone**:
+   - **Transfer `C:\DeskDeck\certs\deskdeck-ca.crt`** to each phone:
+     - Via ADB (if connected over USB):
+       ```powershell
+       adb -s <SERIAL> push C:\DeskDeck\certs\deskdeck-ca.crt /sdcard/Download/deskdeck-ca.crt
+       ```
+     - Or without ADB: download `deskdeck-ca.crt` directly to the phone (via USB file transfer, Nearby Share/Quick Share, or temporary local HTTP share).
+   - **Install CA cert on Android** (guide the user on each phone):
+     - **Stock Android / Pixel**: **Settings -> Security & privacy -> More security & privacy -> Encryption & credentials -> Install a certificate -> CA certificate -> Install anyway -> select `deskdeck-ca.crt`**.
+     - **Samsung One UI**: **Settings -> Security and privacy -> Other security settings -> Install from device storage -> CA certificate -> Install anyway -> select `deskdeck-ca.crt`**.
+   - Open `https://deskdeck.<DASHED_LAN_IP>.nip.io:8443` in Chrome on the phone (same Wi-Fi), confirm HTTPS is trusted (no cert warning), sign in, optionally register a Passkey, and tap **Add to Home Screen** to install DeskDeck as a PWA.
+
+---
+
+### Phase 7: Final Verification & Android Connection Card
+Run a final verification check and present a clean summary to the user:
+1. Confirm static IP reservation (`<RESERVED_LAN_IP>`) is active.
+2. Confirm Jellyfin responds at `http://<RESERVED_LAN_IP>:8096`.
+3. Confirm qBittorrent WebUI responds at `http://<RESERVED_LAN_IP>:<WEBUI_PORT>`, `UseUPnP=false`, and Windows Firewall rule is `Private / LocalSubnet`.
+4. Confirm qBittorrent Search tab + plugins (`fitgirl_repacks`, `snowfl`, built-ins) work with Python.
+5. Confirm Moonfin desktop is signed in and configured.
+6. Confirm DeskDeck is running, `CN=DeskDeck` Root CA is trusted on Windows (`Cert:\LocalMachine\Root`), and `https://deskdeck.<DASHED_LAN_IP>.nip.io:8443` responds over HTTPS.
+7. Print a **Phone Connection Card** for the user's Android phones (connected to the same Wi-Fi):
+   - **Moonfin Server URL**: `http://<RESERVED_LAN_IP>:8096`
+   - **qBitController Server**: Host `<RESERVED_LAN_IP>`, Port `<WEBUI_PORT>`, Protocol `HTTP`, Username `<WEBUI_USERNAME>` (enter password on phone).
+   - **DeskDeck URL (HTTPS PWA)**: `https://deskdeck.<DASHED_LAN_IP>.nip.io:8443` (after installing `deskdeck-ca.crt` as a CA certificate on the phone).
+```

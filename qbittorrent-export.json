@@ -1,0 +1,154 @@
+﻿{
+    "$schema_version":  "1.0",
+    "format":  "ai-agent-qbittorrent-export",
+    "description":  "Portable, sanitized qBittorrent configuration, search plugins, and saved search history extracted from the reference Windows PC. Sensitive credentials, session cookies, and machine-specific paths are redacted or parameterized for safe import by any AI agent.",
+    "source_qbittorrent_version":  "5.3.1",
+    "target_paths":  {
+                         "ini_file":  "%APPDATA%\\qBittorrent\\qBittorrent.ini",
+                         "search_engines_dir":  "%LOCALAPPDATA%\\qBittorrent\\nova3\\engines",
+                         "search_history_file":  "%LOCALAPPDATA%\\qBittorrent\\SearchUI\\History.txt"
+                     },
+    "prerequisites":  [
+                          "qBittorrent must be closed before writing qBittorrent.ini, SearchUI\\History.txt, or nova3\\engines files.",
+                          "Python 3 (e.g., winget install Python.Python.3.13) must be installed and on PATH for qBittorrent Search plugins to work."
+                      ],
+    "parameters_to_ask_user":  {
+                                   "RESERVED_LAN_IP":  "Static/reserved local IPv4 address of this Windows PC on the router (e.g., 192.168.1.101).",
+                                   "WEBUI_PORT":  "Port for qBittorrent WebUI (reference uses 2207).",
+                                   "WEBUI_USERNAME":  "Username for qBittorrent WebUI login.",
+                                   "WEBUI_PASSWORD":  "Password for qBittorrent WebUI login (set via qBittorrent UI -\u003e Tools -\u003e Options -\u003e Web UI, or hashed PBKDF2; never store plaintext in qBittorrent.ini).",
+                                   "DEFAULT_SAVE_PATH":  "Root folder for torrent downloads (e.g., D:\\Torrent).",
+                                   "TORRENT_BACKUP_DIR":  "Folder to archive .torrent files (e.g., D:\\Torrent\\Files). Leave blank to disable backup.",
+                                   "IMPORT_SEARCH_HISTORY":  "Boolean: whether to import the reference PC\u0027s saved search history list into SearchUI\\History.txt."
+                               },
+    "webui_local_wifi_only_policy":  {
+                                         "WebUI\\Enabled":  true,
+                                         "WebUI\\Address":  "${RESERVED_LAN_IP}",
+                                         "WebUI\\Port":  "${WEBUI_PORT}",
+                                         "WebUI\\Username":  "${WEBUI_USERNAME}",
+                                         "WebUI\\UseUPnP":  false,
+                                         "windows_firewall_rule":  {
+                                                                       "display_name":  "qBittorrent WebUI (LAN Only)",
+                                                                       "direction":  "Inbound",
+                                                                       "protocol":  "TCP",
+                                                                       "local_port":  "${WEBUI_PORT}",
+                                                                       "profile":  "Private",
+                                                                       "remote_address":  "LocalSubnet",
+                                                                       "action":  "Allow"
+                                                                   },
+                                         "notes":  [
+                                                       "Binding WebUI\\Address to the PC\u0027s reserved LAN IP and setting WebUI\\UseUPnP=false prevents WAN/UPnP exposure.",
+                                                       "The Windows Firewall rule restricts inbound access to Private network profile and LocalSubnet only.",
+                                                       "Set the WebUI password inside qBittorrent GUI (Tools -\u003e Options -\u003e Web UI -\u003e Authentication) so qBittorrent generates a proper PBKDF2 hash."
+                                                   ]
+                                     },
+    "ini_sections":  {
+                         "LegalNotice":  {
+                                             "Accepted":  true
+                                         },
+                         "Appearance":  {
+                                            "ColorScheme":  "Dark",
+                                            "Style":  "Fusion"
+                                        },
+                         "Application":  {
+                                             "FileLogger\\Enabled":  true,
+                                             "FileLogger\\Backup":  true,
+                                             "FileLogger\\DeleteOld":  true,
+                                             "FileLogger\\AgeType":  1,
+                                             "FileLogger\\Age":  1,
+                                             "FileLogger\\MaxSizeBytes":  66560,
+                                             "GUI\\Notifications\\TorrentAdded":  false
+                                         },
+                         "Core":  {
+                                      "AutoDeleteAddedTorrentFile":  "Never"
+                                  },
+                         "BitTorrent":  {
+                                            "MergeTrackersEnabled":  true,
+                                            "Session\\AddTrackersFromURLEnabled":  true,
+                                            "Session\\AdditionalTrackersURL":  "https://raw.githubusercontent.com/ngosang/trackerslist/master/trackers_all.txt",
+                                            "Session\\DefaultSavePath":  "${DEFAULT_SAVE_PATH}",
+                                            "Session\\TorrentBackupEnabled":  true,
+                                            "Session\\TorrentBackupDirectory":  "${TORRENT_BACKUP_DIR}",
+                                            "Session\\FinishedTorrentBackupDirectoryEnabled":  true,
+                                            "Session\\FinishedTorrentBackupDirectory":  "${TORRENT_BACKUP_DIR}",
+                                            "Session\\Port":  14540,
+                                            "Session\\SSL\\Port":  59351,
+                                            "Session\\GlobalMaxRatio":  3,
+                                            "Session\\QueueingSystemEnabled":  true,
+                                            "Session\\MaxActiveDownloads":  1,
+                                            "Session\\MaxActiveUploads":  4,
+                                            "Session\\MaxConnectionsPerTorrent":  200,
+                                            "Session\\IgnoreSlowTorrentsForQueueing":  true,
+                                            "Session\\SlowTorrentsDownloadRate":  50,
+                                            "Session\\SlowTorrentsUploadRate":  50,
+                                            "Session\\StartPaused":  false,
+                                            "Session\\UseAlternativeGlobalSpeedLimit":  false
+                                        },
+                         "Preferences":  {
+                                             "General\\Locale":  "en",
+                                             "General\\ExitConfirm":  false,
+                                             "General\\CloseToTrayNotified":  true,
+                                             "Search\\SearchEnabled":  true,
+                                             "Connection\\ResolvePeerCountries":  true,
+                                             "Downloads\\DblClOnTorFn":  2,
+                                             "Downloads\\DblClOnTorDl":  2,
+                                             "Downloads\\AutoShutDownqBTOnCompletion":  true,
+                                             "Downloads\\AutoShutDownOnCompletion":  false
+                                         },
+                         "ShutdownConfirmDlg":  {
+                                                    "DontConfirmAutoExit":  true
+                                                },
+                         "AddNewTorrentDialog":  {
+                                                     "RememberLastSavePath":  true
+                                                 },
+                         "AddTrackersDialog":  {
+                                                   "TrackersListURL":  "https://raw.githubusercontent.com/ngosang/trackerslist/master/trackers_all.txt"
+                                               },
+                         "GUI":  {
+                                     "DownloadTrackerFavicon":  false,
+                                     "StartUpWindowState":  "Normal",
+                                     "Log\\Enabled":  false,
+                                     "TransferList\\UseTorrentStatesColors":  true
+                                 },
+                         "RSS":  {
+                                     "AutoDownloader\\DownloadRepacks":  true,
+                                     "AutoDownloader\\SmartEpisodeFilter":  "s(\\\\d+)e(\\\\d+), (\\\\d+)x(\\\\d+), \"(\\\\d{4}[.\\\\-]\\\\d{1,2}[.\\\\-]\\\\d{1,2})\", \"(\\\\d{1,2}[.\\\\-]\\\\d{1,2}[.\\\\-]\\\\d{4})\""
+                                 }
+                     },
+    "search_plugins":  {
+                           "builtin_expected":  [
+                                                    "eztv",
+                                                    "limetorrents",
+                                                    "piratebay",
+                                                    "solidtorrents",
+                                                    "torlock",
+                                                    "torrentproject",
+                                                    "torrentscsv",
+                                                    "yts"
+                                                ],
+                           "custom_plugins":  [
+                                                  {
+                                                      "name":  "fitgirl_repacks",
+                                                      "version":  "3.3",
+                                                      "bundled_files":  [
+                                                                            "search-plugins/fitgirl_repacks.py",
+                                                                            "search-plugins/fitgirl_repacks.ico"
+                                                                        ],
+                                                      "install_method":  "Copy bundled files into %LOCALAPPDATA%\\qBittorrent\\nova3\\engines\\ OR install via qBittorrent -\u003e Search -\u003e Search plugins -\u003e Install a new one -\u003e Local file."
+                                                  },
+                                                  {
+                                                      "name":  "snowfl",
+                                                      "version":  "2.1",
+                                                      "upstream_repo":  "https://github.com/ChocoTonic/snowfl",
+                                                      "bundled_files":  [
+                                                                            "search-plugins/snowfl.py",
+                                                                            "search-plugins/snowfl.ico"
+                                                                        ],
+                                                      "install_method":  "Copy bundled files into %LOCALAPPDATA%\\qBittorrent\\nova3\\engines\\ OR install via qBittorrent -\u003e Search -\u003e Search plugins -\u003e Install a new one -\u003e Local file / GitHub release URL."
+                                                  }
+                                              ]
+                       },
+    "search_history":  [
+                           "ubuntu"
+                       ]
+}
