@@ -1,8 +1,8 @@
 # Home Media Server & Torrent Setup Prompt (Windows + Android)
 
 > **How to use this kit on the target Windows PC:**
-> 1. Copy the entire `media-server-setup-kit/` folder (containing `SETUP_PROMPT.md`, `qbittorrent-export.json`, `apply-qbittorrent-export.ps1`, and `search-plugins/`) onto the target Windows PC.
-> 2. Open Claude (with **Computer Use** + **Claude in Chrome** enabled) or Codex (with terminal + browser/desktop automation) in that folder.
+> 1. Clone or copy the `media-server-setup-kit/` folder (containing `SETUP.md`, `qbittorrent-export.json`, `apply-qbittorrent-export.ps1`, and `search-plugins/`) onto the target Windows PC.
+> 2. Open Claude Code, Antigravity, T3 Code, or Codex (with terminal + browser/desktop automation) in that folder.
 > 3. Paste the prompt below and follow the interactive prompts (you will enter router and app passwords directly in the browser/app UI—never in chat).
 
 ---
@@ -166,6 +166,8 @@ For each Android phone requested by the user:
 ---
 
 ### Phase 6: Setup DeskDeck + HTTPS CA Certificate (Windows & Android)
+DeskDeck also ships with its own detailed agent runbook at `skills\deskdeck-install\SKILL.md` inside the cloned repository.
+
 1. Clone DeskDeck into `<DESKDECK_DIR>` (default `C:\DeskDeck`) and initialize config:
    ```powershell
    git clone https://github.com/raghavsatyadev/DeskDeck.git C:\DeskDeck
@@ -178,10 +180,10 @@ For each Android phone requested by the user:
    ```
 3. Generate DeskDeck's name-constrained local Root CA (`certs\deskdeck-ca.crt`) and HTTPS server certificate (`certs\server.crt`) bound to `<RESERVED_LAN_IP>`:
    ```powershell
-   .\scripts\setup-certs.ps1 -WifiIp "<RESERVED_LAN_IP>"
+   npm run setup:certs -- -WifiIp "<RESERVED_LAN_IP>"
    ```
    This creates HTTPS certs for `https://deskdeck.<DASHED_LAN_IP>.nip.io:8443` and `https://<COMPUTERNAME>.local:8443` (where `<DASHED_LAN_IP>` replaces `.` with `-`, e.g. `192-168-1-101`).
-   - *Note*: The Root CA is name-constrained to `nip.io`, `.local`, `localhost`, `192.168.0.0/16`, `10.0.0.0/8`, and `127.0.0.0/8` (standard home router subnets). If the target LAN uses `172.16.0.0/12`, add `permitted;IP:172.16.0.0/255.240.0.0` to `setup-certs.ps1` before running it. Run `setup-certs.ps1` directly without `2>&1` under `$ErrorActionPreference = "Stop"` (OpenSSL writes normal keygen progress dots to stderr).
+   - *Note*: The Root CA is name-constrained to `nip.io`, `.local`, `localhost`, `192.168.0.0/16`, `10.0.0.0/8`, `172.16.0.0/12`, and `127.0.0.0/8`. Run `setup-certs.ps1` without `2>&1` under `$ErrorActionPreference = "Stop"` (OpenSSL writes normal keygen progress dots to stderr).
 4. **Install the DeskDeck Root CA certificate on Windows** (requires Administrator PowerShell so Windows/Chrome/Edge trust DeskDeck HTTPS + Passkeys with zero cert warnings):
    ```powershell
    Import-Certificate -FilePath "C:\DeskDeck\certs\deskdeck-ca.crt" -CertStoreLocation "Cert:\LocalMachine\Root"
@@ -203,18 +205,26 @@ For each Android phone requested by the user:
    ```powershell
    .\scripts\install-startup.ps1
    ```
-   Verify `https://deskdeck.<DASHED_LAN_IP>.nip.io:8443` (or `https://localhost:8443`) loads cleanly in **Claude in Chrome** with a trusted HTTPS lock icon.
-8. **Install the DeskDeck Root CA certificate on every Android phone**:
-   - **Transfer `C:\DeskDeck\certs\deskdeck-ca.crt`** to each phone:
-     - Via ADB (if connected over USB):
-       ```powershell
-       adb -s <SERIAL> push C:\DeskDeck\certs\deskdeck-ca.crt /sdcard/Download/deskdeck-ca.crt
-       ```
-     - Or without ADB: download `deskdeck-ca.crt` directly to the phone (via USB file transfer, Nearby Share/Quick Share, or temporary local HTTP share).
-   - **Install CA cert on Android** (guide the user on each phone):
-     - **Stock Android / Pixel**: **Settings -> Security & privacy -> More security & privacy -> Encryption & credentials -> Install a certificate -> CA certificate -> Install anyway -> select `deskdeck-ca.crt`**.
-     - **Samsung One UI**: **Settings -> Security and privacy -> Other security settings -> Install from device storage -> CA certificate -> Install anyway -> select `deskdeck-ca.crt`**.
-   - Open `https://deskdeck.<DASHED_LAN_IP>.nip.io:8443` in Chrome on the phone (same Wi-Fi), confirm HTTPS is trusted (no cert warning), sign in, optionally register a Passkey, and tap **Add to Home Screen** to install DeskDeck as a PWA.
+   Verify `https://deskdeck.<DASHED_LAN_IP>.nip.io:8443` (or `https://localhost:8443`) loads cleanly in Chrome with a trusted HTTPS connection.
+8. **Install the DeskDeck Root CA certificate & standalone PWA on every Android phone**:
+   - **Option A — Over ADB (USB or Wireless Debugging)**:
+     1. Run DeskDeck's Android installer helper to verify phone-to-PC Wi-Fi reachability (`8420` & `8443`), push `deskdeck-ca.crt` to `/sdcard/Download/deskdeck-ca.crt`, and open Security Settings on the phone:
+        ```powershell
+        npm run install:android -- -Device <SERIAL-OR-IP> -OpenCertSettings
+        ```
+     2. Install the CA certificate in Android Settings (see paths below; the user confirms their phone PIN / Face / Fingerprint once), then open the trusted HTTPS domain in Chrome:
+        ```powershell
+        npm run install:android -- -Device <SERIAL-OR-IP> -OpenBrowser
+        ```
+   - **Option B — Without ADB (Built-in HTTP Setup Sheet)**:
+     1. Open `http://<RESERVED_LAN_IP>:8420` in Chrome on the phone (same Wi-Fi).
+     2. Tap **Install HTTPS certificate & app** on the login screen, then tap **1. Download `deskdeck-ca.crt`** (tap **Keep** if Chrome prompts).
+     3. Install the downloaded CA certificate in Android Settings:
+        - **Stock Android / Pixel**: **Settings -> Security & privacy -> More security & privacy -> Encryption & credentials -> Install a certificate -> CA certificate -> Install anyway -> select `deskdeck-ca.crt`**.
+        - **Xiaomi / HyperOS / Samsung One UI**: **Settings -> search `CA certificate`** (or **Security and privacy -> Other security settings -> Install from device storage -> CA certificate**) **-> Install anyway -> select `deskdeck-ca.crt`**.
+     4. Return to Chrome and tap **Open Trusted HTTPS Deck** (`https://deskdeck.<DASHED_LAN_IP>.nip.io:8443`) right inside the DeskDeck sheet.
+   - **Finish PWA & Passkey install in Chrome**:
+     Confirm `https://deskdeck.<DASHED_LAN_IP>.nip.io:8443` loads securely (`HTTPS · <RESERVED_LAN_IP>`), tap **Menu (⋮) -> Install and create shortcut** (or **Add to Home screen**) **-> Install**, sign in once, and optionally tap **PC Controls -> Enable Face / Fingerprint** to register a Passkey.
 
 ---
 
@@ -229,5 +239,6 @@ Run a final verification check and present a clean summary to the user:
 7. Print a **Phone Connection Card** for the user's Android phones (connected to the same Wi-Fi):
    - **Moonfin Server URL**: `http://<RESERVED_LAN_IP>:8096`
    - **qBitController Server**: Host `<RESERVED_LAN_IP>`, Port `<WEBUI_PORT>`, Protocol `HTTP`, Username `<WEBUI_USERNAME>` (enter password on phone).
-   - **DeskDeck URL (HTTPS PWA)**: `https://deskdeck.<DASHED_LAN_IP>.nip.io:8443` (after installing `deskdeck-ca.crt` as a CA certificate on the phone).
+   - **DeskDeck First-Time Setup (HTTP)**: `http://<RESERVED_LAN_IP>:8420` -> tap **Install HTTPS certificate & app** to download `deskdeck-ca.crt`, trust it once in Settings, and jump to HTTPS.
+   - **DeskDeck App URL (HTTPS PWA)**: `https://deskdeck.<DASHED_LAN_IP>.nip.io:8443` (tap **Menu (⋮) -> Install and create shortcut -> Install** in Chrome).
 ```
