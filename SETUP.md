@@ -178,12 +178,12 @@ DeskDeck also ships with its own detailed agent runbook at `skills\deskdeck-inst
    ```powershell
    npm run build:helper
    ```
-3. Generate DeskDeck's name-constrained local Root CA (`certs\deskdeck-ca.crt`) and HTTPS server certificate (`certs\server.crt`) bound to `<RESERVED_LAN_IP>`:
+3. Generate DeskDeck's **machine-local**, name-constrained Root CA (`certs\deskdeck-ca.crt` + `certs\deskdeck-ca.key`) and HTTPS server certificate (`certs\server.crt`) bound to **this PC's own** `<RESERVED_LAN_IP>`:
    ```powershell
    npm run setup:certs -- -WifiIp "<RESERVED_LAN_IP>"
    ```
-   This creates HTTPS certs for `https://deskdeck.<DASHED_LAN_IP>.nip.io:8443` and `https://<COMPUTERNAME>.local:8443` (where `<DASHED_LAN_IP>` replaces `.` with `-`, e.g. `192-168-1-101`).
-   - *Note*: The Root CA is name-constrained to `nip.io`, `.local`, `localhost`, `192.168.0.0/16`, `10.0.0.0/8`, `172.16.0.0/12`, and `127.0.0.0/8`. Run `setup-certs.ps1` without `2>&1` under `$ErrorActionPreference = "Stop"` (OpenSSL writes normal keygen progress dots to stderr).
+   This creates HTTPS certs for `https://deskdeck.<DASHED_LAN_IP>.nip.io:8443` and `https://<COMPUTERNAME>.local:8443` (where `<DASHED_LAN_IP>` replaces `.` with `-`, e.g. `192-168-1-50`).
+   - *Note*: No static certificate is shipped in the repo (`certs/` is gitignored) because every PC has a different LAN IP and a shared Root CA private key would be unsafe. If the PC's LAN IP ever changes later, re-running `npm run setup:certs` re-signs `server.crt` using the same local Root CA so phones do not need to reinstall the CA. The Root CA is name-constrained to `nip.io`, `.local`, `localhost`, `192.168.0.0/16`, `10.0.0.0/8`, `172.16.0.0/12`, and `127.0.0.0/8`. Run `setup-certs.ps1` without `2>&1` under `$ErrorActionPreference = "Stop"` (OpenSSL writes normal keygen progress dots to stderr).
 4. **Install the DeskDeck Root CA certificate on Windows** (requires Administrator PowerShell so Windows/Chrome/Edge trust DeskDeck HTTPS + Passkeys with zero cert warnings):
    ```powershell
    Import-Certificate -FilePath "C:\DeskDeck\certs\deskdeck-ca.crt" -CertStoreLocation "Cert:\LocalMachine\Root"
@@ -222,6 +222,7 @@ DeskDeck also ships with its own detailed agent runbook at `skills\deskdeck-inst
      3. Install the downloaded CA certificate in Android Settings:
         - **Stock Android / Pixel**: **Settings -> Security & privacy -> More security & privacy -> Encryption & credentials -> Install a certificate -> CA certificate -> Install anyway -> select `deskdeck-ca.crt`**.
         - **Xiaomi / HyperOS / Samsung One UI**: **Settings -> search `CA certificate`** (or **Security and privacy -> Other security settings -> Install from device storage -> CA certificate**) **-> Install anyway -> select `deskdeck-ca.crt`**.
+        - **Unlisted brands (Vivo, OPPO, OnePlus, Realme, Motorola, etc.)**: complete setup using Settings search (`CA certificate`) and record the exact menu path that worked. Once verified, ask the user before filing a GitHub issue on `https://github.com/raghavsatyadev/DeskDeck/issues/new` with only the device brand/model, OS/skin version, and exact Settings path (never include personal IPs, credentials, or cert files).
      4. Return to Chrome and tap **Open Trusted HTTPS Deck** (`https://deskdeck.<DASHED_LAN_IP>.nip.io:8443`) right inside the DeskDeck sheet.
    - **Finish PWA & Passkey install in Chrome**:
      Confirm `https://deskdeck.<DASHED_LAN_IP>.nip.io:8443` loads securely (`HTTPS · <RESERVED_LAN_IP>`), tap **Menu (⋮) -> Install and create shortcut** (or **Add to Home screen**) **-> Install**, sign in once, and optionally tap **PC Controls -> Enable Face / Fingerprint** to register a Passkey.
