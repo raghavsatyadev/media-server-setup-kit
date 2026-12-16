@@ -1,0 +1,52 @@
+# Static, read-only validation journeys for media-server-setup-kit.
+# Every command runs from the project root, writes nothing (python -B, no py_compile/pycache),
+# and needs only Python 3 on PATH and Windows PowerShell 5.1+.
+# Helper scripts live in .testbench/checks/.
+
+- id: media_kit_static_01_config_schema
+  project_id: media-server-setup-kit
+  name: "Static — qBittorrent export JSON schema and integrity"
+  journey: static
+  driver: static_cmd
+  tier: smoke
+  target_surface: host
+  timeout_sec: 60
+  component_tags: ["media-server-setup-kit", "config", "qbittorrent"]
+  command: 'python -I -B .testbench/checks/validate_config.py'
+  visual_expectations: []
+
+- id: media_kit_static_02_search_plugin_contract
+  project_id: media-server-setup-kit
+  name: "Static — qBittorrent search plugins: AST contract and no import-time network"
+  journey: static
+  driver: static_cmd
+  tier: smoke
+  target_surface: host
+  timeout_sec: 60
+  component_tags: ["media-server-setup-kit", "search-plugins", "python"]
+  command: 'python -I -B .testbench/checks/check_search_plugins.py'
+  visual_expectations: []
+
+- id: media_kit_static_03_setup_script_syntax
+  project_id: media-server-setup-kit
+  name: "Static — setup scripts parse cleanly (PowerShell parser; bash -n for .sh)"
+  journey: static
+  driver: static_cmd
+  tier: smoke
+  target_surface: host
+  timeout_sec: 60
+  component_tags: ["media-server-setup-kit", "scripts", "powershell"]
+  command: 'powershell -NoProfile -ExecutionPolicy Bypass -File .testbench\checks\check_scripts.ps1'
+  visual_expectations: []
+
+- id: media_kit_static_04_secret_pii_hygiene
+  project_id: media-server-setup-kit
+  name: "Static — no personal paths, credentials, keys or private IPs in kit files"
+  journey: static
+  driver: static_cmd
+  tier: smoke
+  target_surface: host
+  timeout_sec: 60
+  component_tags: ["media-server-setup-kit", "security", "hygiene"]
+  command: 'python -I -B .testbench/checks/check_secret_hygiene.py'
+  visual_expectations: []
