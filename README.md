@@ -60,7 +60,7 @@ Bundled custom qBittorrent search plugins in `search-plugins/`:
 2. **[Jellyfin Server](https://jellyfin.org/)** for your Movies, TV Series, Photos, and Music folders
 3. **[Moonfin](https://github.com/Moonfin-Client/Moonfin-Core)** on Windows and Android phones, configured to your preferences
 4. **[qBittorrent](https://www.qbittorrent.org/)** with LAN-only WebUI (no UPnP, Private/LocalSubnet firewall rule), Python 3, built-in search engines, and bundled custom plugins (`fitgirl_repacks`, `snowfl`), plus **[qBitController](https://github.com/Bartuzen/qBitController)** on Android
-5. **[DeskDeck](https://github.com/raghavsatyadev/DeskDeck)** with a local HTTPS Root CA certificate installed on both Windows and Android phones
+5. **[DeskDeck](https://github.com/raghavsatyadev/DeskDeck)** with a local HTTPS Root CA certificate installed on both Windows and Android phones (each PC generates its own certificate; none is shipped with this kit)
 
 No passwords or secrets are included in this repo. The agent pauses and lets you type credentials directly into the router, Jellyfin, qBittorrent, Moonfin, and DeskDeck.
 
@@ -70,6 +70,11 @@ No passwords or secrets are included in this repo. The agent pauses and lets you
 - [`qbittorrent-export.json`](qbittorrent-export.json): Sanitized qBittorrent settings and search plugin manifest
 - [`apply-qbittorrent-export.ps1`](apply-qbittorrent-export.ps1): PowerShell script to write `qBittorrent.ini` and install bundled search plugins
 - [`search-plugins/`](search-plugins/): Bundled custom qBittorrent search plugins (`fitgirl_repacks`, `snowfl`)
+- [`.testbench/`](.testbench/): Read-only checks for the config export, search plugins, script syntax and committed secrets, run with [TestBench](https://github.com/raghavsatyadev/TestBench)
+
+## Problems and contributions
+
+Open an [issue](https://github.com/raghavsatyadev/media-server-setup-kit/issues) for setup problems, including Android phones whose certificate install steps are not covered. See [CONTRIBUTING.md](CONTRIBUTING.md), and report security problems as described in [SECURITY.md](SECURITY.md).
 
 ## Support
 
