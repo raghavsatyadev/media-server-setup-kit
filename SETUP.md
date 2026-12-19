@@ -186,19 +186,19 @@ DeskDeck also ships with its own detailed agent runbook at `skills\deskdeck-inst
    - *Note*: No static certificate is shipped in the repo (`certs/` is gitignored) because every PC has a different LAN IP and a shared Root CA private key would be unsafe. If the PC's LAN IP ever changes later, re-running `npm run setup:certs` re-signs `server.crt` using the same local Root CA so phones do not need to reinstall the CA. The Root CA is name-constrained to `nip.io`, `.local`, `localhost`, `192.168.0.0/16`, `10.0.0.0/8`, `172.16.0.0/12`, and `127.0.0.0/8`. Run `setup-certs.ps1` without `2>&1` under `$ErrorActionPreference = "Stop"` (OpenSSL writes normal keygen progress dots to stderr).
 4. **Install the DeskDeck Root CA certificate on Windows** (requires Administrator PowerShell so Windows/Chrome/Edge trust DeskDeck HTTPS + Passkeys with zero cert warnings):
    ```powershell
-   Import-Certificate -FilePath "C:\DeskDeck\certs\deskdeck-ca.crt" -CertStoreLocation "Cert:\LocalMachine\Root"
+   Import-Certificate -FilePath "<DESKDECK_DIR>\certs\deskdeck-ca.crt" -CertStoreLocation "Cert:\LocalMachine\Root"
    ```
    Verify installation:
    ```powershell
    Get-ChildItem Cert:\LocalMachine\Root | Where-Object { $_.Subject -eq 'CN=DeskDeck' }
    ```
-5. Create DeskDeck's Wi-Fi-only Windows Firewall rules (TCP `8420` HTTP + TCP `8443` HTTPS, `Profile=Private`, `InterfaceType=Wireless`, requires Admin):
+5. Create DeskDeck's private-LAN Windows Firewall rules (TCP `8420` HTTP + TCP `8443` HTTPS, `Profile=Private`, `RemoteAddress=LocalSubnet` for Wi-Fi or Ethernet, requires Admin):
    ```powershell
    .\scripts\setup-firewall.ps1
    ```
-6. **Set DeskDeck login credentials**: Pause and ask the user to run this command directly in their PowerShell window (so their password never enters chat):
+6. **Set DeskDeck login credentials**: Pause and ask the user to run this command directly in their PowerShell window (piping via `--stdin` so their password never enters chat or shell history; minimum 8 characters):
    ```powershell
-   npm run set-auth -- <DESKDECK_USERNAME> <DESKDECK_PASSWORD>
+   Read-Host -AsSecureString "DeskDeck password" | ConvertFrom-SecureString -AsPlainText | npm run set-auth -- <DESKDECK_USERNAME> --stdin
    ```
    Also wire any requested apps (e.g., Moonfin, qBittorrent, Chrome) into `config.json` using `npm run apps -- add ...` or editing `config.json`, and configure `users` permissions per the user's Phase 0 preferences.
 7. Enable silent auto-start on Windows boot (if requested) and start DeskDeck:

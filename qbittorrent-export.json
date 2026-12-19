@@ -92,11 +92,11 @@
                                              "Connection\\ResolvePeerCountries":  true,
                                              "Downloads\\DblClOnTorFn":  2,
                                              "Downloads\\DblClOnTorDl":  2,
-                                             "Downloads\\AutoShutDownqBTOnCompletion":  true,
+                                             "Downloads\\AutoShutDownqBTOnCompletion":  false,
                                              "Downloads\\AutoShutDownOnCompletion":  false
                                          },
                          "ShutdownConfirmDlg":  {
-                                                    "DontConfirmAutoExit":  true
+                                                    "DontConfirmAutoExit":  false
                                                 },
                          "AddNewTorrentDialog":  {
                                                      "RememberLastSavePath":  true

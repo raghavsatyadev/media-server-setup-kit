@@ -69,11 +69,17 @@ foreach ($sectionProp in $config.ini_sections.PSObject.Properties) {
     $lines.Add("")
 }
 
+if (Test-Path $iniPath) {
+    $backupPath = "$iniPath.bak-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
+    Copy-Item -Path $iniPath -Destination $backupPath -Force
+    Write-Output "Backed up existing qBittorrent.ini to $backupPath"
+}
+
 [System.IO.File]::WriteAllLines($iniPath, $lines, [System.Text.UTF8Encoding]::new($false))
 
 # Copy bundled custom search plugins
 if (Test-Path $PluginsDir) {
-    Get-ChildItem -Path $PluginsDir -File | ForEach-Object {
+    Get-ChildItem -Path $PluginsDir -File | Where-Object { $_.Extension -in '.py', '.ico' } | ForEach-Object {
         Copy-Item -Path $_.FullName -Destination (Join-Path $enginesDir $_.Name) -Force
     }
 }
