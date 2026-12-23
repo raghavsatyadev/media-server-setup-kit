@@ -1,5 +1,5 @@
-﻿name: Bug or Crash Report
-description: Report a bug or crash (local logs are redacted and only shared when you submit this form)
+﻿name: Bug Report
+description: Report a bug in the setup scripts, config, or guide
 title: "[Bug] "
 labels: ["bug"]
 body:
@@ -13,11 +13,11 @@ body:
   - type: input
     id: version
     attributes:
-      label: App / Tool Version & OS
-      placeholder: e.g. v1.0.0 on Android 15 / Windows 11
+      label: Script / Tool Version & OS
+      placeholder: e.g. Windows 11, PowerShell 5.1, qBittorrent 5.3.1
   - type: textarea
     id: logs
     attributes:
-      label: Redacted Crash Trace or Local Logs (optional)
-      description: Paste redacted logs from the app's Report Bug screen if applicable.
+      label: Redacted Output or Logs (optional)
+      description: Paste any relevant command output or logs (remove passwords, tokens, and personal paths).
       render: text

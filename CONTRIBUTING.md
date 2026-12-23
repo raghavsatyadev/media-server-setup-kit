@@ -7,8 +7,8 @@ Thanks for taking the time to contribute!
 
 ## Reporting Bugs & Crashes
 1. Check [existing issues](https://github.com/raghavsatyadev/media-server-setup-kit/issues) first to avoid duplicates.
-2. Open a [Bug or Crash Report](https://github.com/raghavsatyadev/media-server-setup-kit/issues/new?template=bug_report.yml) — or use the in-app **Report Bug / Feedback** option (local logs are strictly opt-in, redacted, and only shared when you submit the GitHub issue).
-3. Include steps to reproduce, app/tool version, and OS version.
+2. Open a [Bug Report](https://github.com/raghavsatyadev/media-server-setup-kit/issues/new?template=bug_report.yml).
+3. Include steps to reproduce, the script or tool version, and your Windows / Android version.
 
 ## Suggesting Features
 Open a [Feedback or Feature Request](https://github.com/raghavsatyadev/media-server-setup-kit/issues/new?template=feature_request.yml) describing the use case and expected behavior.

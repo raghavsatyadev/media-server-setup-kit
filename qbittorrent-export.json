@@ -9,8 +9,9 @@
                          "search_history_file":  "%LOCALAPPDATA%\\qBittorrent\\SearchUI\\History.txt"
                      },
     "prerequisites":  [
-                          "qBittorrent must be closed before writing qBittorrent.ini, SearchUI\\History.txt, or nova3\\engines files.",
-                          "Python 3 (e.g., winget install Python.Python.3.13) must be installed and on PATH for qBittorrent Search plugins to work."
+                          "qBittorrent 5.3.0 or newer is required (older versions read [Preferences] WebUI\\... instead of [WebUI]).",
+                          "qBittorrent must be closed cleanly (File -> Exit) before writing qBittorrent.ini, SearchUI\\History.txt, or nova3\\engines files.",
+                          "Python 3.13+ (e.g., winget install Python.Python.3.14) must be installed and on PATH for qBittorrent Search plugins to work."
                       ],
     "parameters_to_ask_user":  {
                                    "RESERVED_LAN_IP":  "Static/reserved local IPv4 address of this Windows PC on the router (e.g., 192.168.1.101).",
@@ -118,18 +119,18 @@
     "search_plugins":  {
                            "builtin_expected":  [
                                                     "eztv",
+                                                    "jackett",
                                                     "limetorrents",
                                                     "piratebay",
                                                     "solidtorrents",
                                                     "torlock",
                                                     "torrentproject",
-                                                    "torrentscsv",
-                                                    "yts"
+                                                    "torrentscsv"
                                                 ],
                            "custom_plugins":  [
                                                   {
                                                       "name":  "fitgirl_repacks",
-                                                      "version":  "3.3",
+                                                      "version":  "3.4",
                                                       "bundled_files":  [
                                                                             "search-plugins/fitgirl_repacks.py",
                                                                             "search-plugins/fitgirl_repacks.ico"

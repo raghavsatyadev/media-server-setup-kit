@@ -9,10 +9,14 @@ import sys
 EXPORT = 'qbittorrent-export.json'
 FORMAT = 'ai-agent-qbittorrent-export'
 REQUIRED_TOP = [
-    '$schema_version', 'format', 'target_paths', 'parameters_to_ask_user',
+    '$schema_version', 'format', 'prerequisites', 'target_paths', 'parameters_to_ask_user',
     'webui_local_wifi_only_policy', 'ini_sections', 'search_plugins', 'search_history',
 ]
 REQUIRED_INI = ['Application', 'BitTorrent', 'Core', 'Preferences']
+EXPECTED_BUILTIN = {
+    'eztv', 'jackett', 'limetorrents', 'piratebay',
+    'solidtorrents', 'torlock', 'torrentproject', 'torrentscsv',
+}
 EXPECTED_CUSTOM = {'fitgirl_repacks', 'snowfl'}
 
 
@@ -63,11 +67,20 @@ def main():
     if unknown:
         fail(f'placeholders without a parameters_to_ask_user entry: {sorted(unknown)}')
 
+    prereqs = d['prerequisites']
+    if not isinstance(prereqs, list) or not prereqs or not all(isinstance(x, str) for x in prereqs):
+        fail('prerequisites must be a non-empty list of strings')
+    prereq_text = ' '.join(prereqs)
+    if '5.3' not in prereq_text:
+        fail('prerequisites must state the qBittorrent 5.3.0+ minimum version')
+    if '3.13' not in prereq_text and '3.14' not in prereq_text:
+        fail('prerequisites must state Python 3.13+ / 3.14 requirement')
+
     sp = d['search_plugins']
     if not isinstance(sp.get('builtin_expected'), list) or not all(isinstance(x, str) for x in sp['builtin_expected']):
         fail('search_plugins.builtin_expected must be a list of strings')
-    if not sp['builtin_expected']:
-        fail('search_plugins.builtin_expected is empty')
+    if set(sp['builtin_expected']) != EXPECTED_BUILTIN:
+        fail(f"search_plugins.builtin_expected {sorted(sp['builtin_expected'])} != {sorted(EXPECTED_BUILTIN)}")
     names = {p.get('name') for p in sp.get('custom_plugins', [])}
     if names != EXPECTED_CUSTOM:
         fail(f'custom_plugins names {sorted(names)} != {sorted(EXPECTED_CUSTOM)}')
@@ -75,6 +88,13 @@ def main():
         for path in plugin['bundled_files']:
             if not __import__('os').path.isfile(path):
                 fail(f"bundled file missing on disk: {path}")
+            if path.endswith('.py'):
+                py_head = open(path, encoding='utf-8').read(512)
+                m = re.search(r'^#\s*VERSION:\s*([0-9.]+)', py_head, re.M)
+                if not m:
+                    fail(f'{path}: missing # VERSION: header')
+                if m.group(1) != plugin.get('version'):
+                    fail(f"{path}: version {m.group(1)!r} != export version {plugin.get('version')!r}")
 
     hist = d['search_history']
     if not isinstance(hist, list) or not all(isinstance(x, str) for x in hist):

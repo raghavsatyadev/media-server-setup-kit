@@ -42,16 +42,16 @@ cd media-server-setup-kit
 | Software | Platform | Official Links |
 | --- | --- | --- |
 | **Jellyfin Server** | Windows | [Website](https://jellyfin.org/) · [Windows Downloads](https://jellyfin.org/downloads/windows) · [GitHub](https://github.com/jellyfin/jellyfin) |
-| **Moonfin** | Windows & Android | [GitHub Releases (Windows & APK)](https://github.com/Moonfin-Client/Moonfin-Core/releases) · [GitHub Repo](https://github.com/Moonfin-Client/Moonfin-Core) |
-| **qBittorrent** | Windows | [Website & Downloads](https://www.qbittorrent.org/download) · [GitHub](https://github.com/qbittorrent/qBittorrent) |
-| **qBitController** | Android | [Google Play](https://play.google.com/store/apps/details?id=com.bartuzen.qbitcontroller) · [GitHub Releases](https://github.com/Bartuzen/qBitController/releases) |
+| **Moonfin** | Windows & Android | [Google Play](https://play.google.com/store/apps/details?id=org.moonfin.androidtv) · [GitHub Releases (Windows & APK)](https://github.com/Moonfin-Client/Moonfin-Core/releases) · [GitHub Repo](https://github.com/Moonfin-Client/Moonfin-Core) |
+| **qBittorrent** *(5.3.0+)* | Windows | [Website & Downloads](https://www.qbittorrent.org/download) · [GitHub](https://github.com/qbittorrent/qBittorrent) |
+| **qBitController** | Android | [Google Play](https://play.google.com/store/apps/details?id=dev.bartuzen.qbitcontroller) · [GitHub Releases](https://github.com/Bartuzen/qBitController/releases) |
 | **DeskDeck** | Windows + Mobile PWA | [GitHub](https://github.com/raghavsatyadev/DeskDeck) |
-| **Python 3** *(for qBittorrent Search)* | Windows | [python.org](https://www.python.org/downloads/windows/) |
+| **Python 3.13+** *(for qBittorrent Search)* | Windows | [python.org](https://www.python.org/downloads/windows/) |
 | **Node.js LTS** *(for DeskDeck)* | Windows | [nodejs.org](https://nodejs.org/) |
 | **Git for Windows** *(for DeskDeck + OpenSSL)* | Windows | [git-scm.com](https://git-scm.com/download/win) |
 
 Bundled custom qBittorrent search plugins in `search-plugins/`:
-- `fitgirl_repacks.py` (v3.3)
+- `fitgirl_repacks.py` (v3.4)
 - `snowfl.py` (v2.1, [ChocoTonic/snowfl](https://github.com/ChocoTonic/snowfl))
 
 ## What this sets up
@@ -59,7 +59,7 @@ Bundled custom qBittorrent search plugins in `search-plugins/`:
 1. **Static local IP reservation** on your router (by MAC address)
 2. **[Jellyfin Server](https://jellyfin.org/)** for your Movies, TV Series, Photos, and Music folders
 3. **[Moonfin](https://github.com/Moonfin-Client/Moonfin-Core)** on Windows and Android phones, configured to your preferences
-4. **[qBittorrent](https://www.qbittorrent.org/)** with LAN-only WebUI (no UPnP, Private/LocalSubnet firewall rule), Python 3, built-in search engines, and bundled custom plugins (`fitgirl_repacks`, `snowfl`), plus **[qBitController](https://github.com/Bartuzen/qBitController)** on Android
+4. **[qBittorrent](https://www.qbittorrent.org/)** (5.3.0+) with LAN-only WebUI (no UPnP, Private/LocalSubnet firewall rule), Python 3.13+, built-in search engines, and bundled custom plugins (`fitgirl_repacks`, `snowfl`), plus **[qBitController](https://github.com/Bartuzen/qBitController)** on Android
 5. **[DeskDeck](https://github.com/raghavsatyadev/DeskDeck)** with a local HTTPS Root CA certificate installed on both Windows and Android phones (each PC generates its own certificate; none is shipped with this kit)
 
 No passwords or secrets are included in this repo. The agent pauses and lets you type credentials directly into the router, Jellyfin, qBittorrent, Moonfin, and DeskDeck.

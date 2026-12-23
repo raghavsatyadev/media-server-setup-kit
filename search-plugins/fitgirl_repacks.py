@@ -1,4 +1,4 @@
-# VERSION: 3.3
+# VERSION: 3.4
 # AUTHORS: Spidy, afalvarezsite
 # Refactored qBittorrent search plugin for FitGirl Repacks.
 #
@@ -1144,7 +1144,7 @@ def size_to_bytes(size_str):
 
     if anySizeToBytes:
         try:
-            return str(anySizeToBytes(value))
+            return str(anySizeToBytes(value.replace(',', '.')))
         except Exception as exc:
             logger.debug('anySizeToBytes failed for %r: %s', value, exc)
 
