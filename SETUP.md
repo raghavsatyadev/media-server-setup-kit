@@ -247,6 +247,8 @@ Requires **qBittorrent 5.3.0 or newer** (older versions read `[Preferences] WebU
 ### Phase 6: Setup DeskDeck + HTTPS CA Certificate (Windows & Android)
 DeskDeck also ships with its own detailed agent runbook at `skills\deskdeck-install\SKILL.md` inside the cloned repository.
 
+**No certificate on the phones (optional):** some banking apps refuse to run when a custom CA certificate is installed. If that affects the user, or they prefer it, ask for a free DuckDNS name and follow **No certificate on the phone** in DeskDeck's `README.md`. Then skip steps 3, 4 and 5 and every certificate step in step 8, and use `https://deskdeck.<name>.duckdns.org` instead of the `nip.io` address.
+
 1. Clone DeskDeck into `<DESKDECK_DIR>` (default `C:\DeskDeck`), restrict `<DESKDECK_DIR>` with `icacls` immediately so other local Windows accounts cannot modify `server.js` or read/write secret files (`config.json`, `auth.json`, `passkeys.json`, `certs\`), and initialize `config.json` (if running `icacls` in an Administrator PowerShell under a different account, replace `${env:USERNAME}` with your real Windows username):
    ```powershell
    git clone https://github.com/raghavsatyadev/DeskDeck.git "<DESKDECK_DIR>"
