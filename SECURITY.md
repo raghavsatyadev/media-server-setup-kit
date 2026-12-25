@@ -11,6 +11,7 @@ Include:
 - Steps to reproduce or a minimal proof of concept.
 - The affected version and platform.
 
-## Privacy & Local Diagnostics
-- Diagnostic and crash logging is strictly opt-in and stored locally on the user's device.
-- No telemetry or crash data is uploaded automatically; reports are redacted and only shared when a user explicitly submits a GitHub issue.
+## Security & Privacy Notes
+- This kit ships only documentation, configuration templates, PowerShell helper scripts, and Python search plugins. It collects no telemetry and sends no data anywhere on its own.
+- No passwords, tokens, certificates, or personal paths are stored in this repository. Credentials are entered directly by the user into each target app or router UI.
+- Review `SETUP.md`, `apply-qbittorrent-export.ps1`, `qbittorrent-export.json`, and `search-plugins/` locally before running any command or installing software.

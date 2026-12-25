@@ -2,6 +2,29 @@
 
 An agent-ready setup kit to configure a local-network media and utility stack on a Windows PC and Android phones using Claude (Computer Use + Claude in Chrome), Antigravity, T3 Code, or Codex.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/static-checks-dark.jpg">
+    <img src="docs/screenshots/static-checks-light.jpg" width="48%" alt="Four read-only TestBench static checks passing with exit code 0">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/qbit-merge-run-dark.jpg">
+    <img src="docs/screenshots/qbit-merge-run-light.jpg" width="48%" alt="Two isolated runs of apply-qbittorrent-export.ps1 using 192.0.2.10 and user demo">
+  </picture>
+</p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/qbit-ini-diff-dark.jpg">
+    <img src="docs/screenshots/qbit-ini-diff-light.jpg" width="48%" alt="Before and after qBittorrent.ini merge preserving existing keys and demo password placeholder">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/qbit-plugins-history-dark.jpg">
+    <img src="docs/screenshots/qbit-plugins-history-light.jpg" width="48%" alt="Temp target folders after two isolated runs showing plugins, backups, and deduplicated search history">
+  </picture>
+</p>
+
+*Captured from real output of `.testbench/static.yaml` and isolated `apply-qbittorrent-export.ps1` runs using temp `-TargetAppData` / `-TargetLocalAppData` folders, RFC 5737 address `192.0.2.10`, and user `demo`.*
+
 ## Install
 
 ### Install with an AI agent (recommended)
@@ -51,30 +74,49 @@ cd media-server-setup-kit
 | **Git for Windows** *(for DeskDeck + OpenSSL)* | Windows | [git-scm.com](https://git-scm.com/download/win) |
 
 Bundled custom qBittorrent search plugins in `search-plugins/`:
-- `fitgirl_repacks.py` (v3.4)
+- `fitgirl_repacks.py` (v3.4, authors: Spidy, afalvarezsite)
 - `snowfl.py` (v2.1, [ChocoTonic/snowfl](https://github.com/ChocoTonic/snowfl))
 
 ## What this sets up
 
 1. **Static local IP reservation** on your router (by MAC address)
-2. **[Jellyfin Server](https://jellyfin.org/)** for your Movies, TV Series, Photos, and Music folders
+2. **[Jellyfin Server](https://jellyfin.org/)** for your Movies, TV Series, Photos, and Music folders (if Jellyfin is already installed, `SETUP.md` pauses for a full data-folder backup before any major-version upgrade, as major upgrades make a one-way database change)
 3. **[Moonfin](https://github.com/Moonfin-Client/Moonfin-Core)** on Windows and Android phones, configured to your preferences
 4. **[qBittorrent](https://www.qbittorrent.org/)** (5.3.0+) with LAN-only WebUI (no UPnP, Private/LocalSubnet firewall rule), Python 3.13+, built-in search engines, and bundled custom plugins (`fitgirl_repacks`, `snowfl`), plus **[qBitController](https://github.com/Bartuzen/qBitController)** on Android
-5. **[DeskDeck](https://github.com/raghavsatyadev/DeskDeck)** with a local HTTPS Root CA certificate installed on both Windows and Android phones (each PC generates its own certificate; none is shipped with this kit)
+5. **[DeskDeck](https://github.com/raghavsatyadev/DeskDeck)** with a machine-local HTTPS Root CA certificate installed on Windows and Android phones (no certificate is shipped with this kit). For phones where banking apps reject custom CAs, `SETUP.md` also links to DeskDeck's optional **DuckDNS / no-phone-certificate** HTTPS path
 
 No passwords or secrets are included in this repo. The agent pauses and lets you type credentials directly into the router, Jellyfin, qBittorrent, Moonfin, and DeskDeck.
+
+## qBittorrent export details
+
+- `apply-qbittorrent-export.ps1` validates inputs before editing files, refuses to run while qBittorrent is open on the real `%APPDATA%` / `%LOCALAPPDATA%` folders, rejects pre-5.3 `[Preferences] WebUI\...` keys (open qBittorrent 5.3+ once and close it first), creates timestamped `.bak-*` backups, preserves existing password hashes and unrelated keys, skips equal or newer installed plugins, and supports isolated `-TargetAppData` and `-TargetLocalAppData` folders for dry runs.
+- Beyond LAN-only WebUI (`UseUPnP=false`), `qbittorrent-export.json` configures the Dark Fusion theme, `GlobalMaxRatio=3`, queueing (`1` active download / `4` active uploads), `AutoDeleteAddedTorrentFile=Never`, `AutoShutDownOnCompletion=false`, `Search\SearchEnabled=true`, auto-added public trackers from `ngosang/trackerslist`, and manifests the 8 built-in engines plus `fitgirl_repacks` and `snowfl`.
 
 ## Files
 
 - [`SETUP.md`](SETUP.md): Complete 7-phase setup guide for the AI agent
 - [`qbittorrent-export.json`](qbittorrent-export.json): Sanitized qBittorrent settings and search plugin manifest
-- [`apply-qbittorrent-export.ps1`](apply-qbittorrent-export.ps1): PowerShell script to write `qBittorrent.ini` and install bundled search plugins
+- [`apply-qbittorrent-export.ps1`](apply-qbittorrent-export.ps1): PowerShell script that validates inputs, merges into existing `qBittorrent.ini` with `.bak-*` backups (preserving passwords and unrelated keys), installs bundled search plugins without downgrading newer versions, and accepts `-TargetAppData` / `-TargetLocalAppData`
 - [`search-plugins/`](search-plugins/): Bundled custom qBittorrent search plugins (`fitgirl_repacks`, `snowfl`)
 - [`.testbench/`](.testbench/): Read-only checks for the config export, search plugins, script syntax and committed secrets, run with [TestBench](https://github.com/raghavsatyadev/TestBench)
 
+<details>
+<summary>Static verification checks (read-only)</summary>
+
+Run these commands from the repository root (matches [`.testbench/static.yaml`](.testbench/static.yaml), requires Python 3 and Windows PowerShell 5.1+):
+
+```powershell
+python -I -B .testbench/checks/validate_config.py
+python -I -B .testbench/checks/check_search_plugins.py
+powershell -NoProfile -ExecutionPolicy Bypass -File .testbench\checks\check_scripts.ps1
+python -I -B .testbench/checks/check_secret_hygiene.py
+```
+
+</details>
+
 ## Problems and contributions
 
-Open an [issue](https://github.com/raghavsatyadev/media-server-setup-kit/issues) for setup problems, including Android phones whose certificate install steps are not covered. See [CONTRIBUTING.md](CONTRIBUTING.md), and report security problems as described in [SECURITY.md](SECURITY.md).
+Open an [issue](https://github.com/raghavsatyadev/media-server-setup-kit/issues) for general setup kit problems. For unlisted Android OEM CA certificate install paths, open an issue on [DeskDeck](https://github.com/raghavsatyadev/DeskDeck/issues/new) with only the device brand/model, OS version, and exact Settings path (matches `SETUP.md`). See [CONTRIBUTING.md](CONTRIBUTING.md), and report security problems as described in [SECURITY.md](SECURITY.md).
 
 ## Support
 
