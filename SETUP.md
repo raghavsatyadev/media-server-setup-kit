@@ -247,7 +247,7 @@ Requires **qBittorrent 5.3.0 or newer** (older versions read `[Preferences] WebU
 ### Phase 6: Setup DeskDeck + HTTPS CA Certificate (Windows & Android)
 DeskDeck also ships with its own detailed agent runbook at `skills\deskdeck-install\SKILL.md` inside the cloned repository.
 
-**No certificate on the phones (optional):** some banking apps refuse to run when a custom CA certificate is installed. If that affects the user, or they prefer it, ask for a free DuckDNS name and follow **No certificate on the phone** in DeskDeck's `README.md`. Then skip steps 3, 4 and 5 and every certificate step in step 8, and use `https://deskdeck.<name>.duckdns.org` instead of the `nip.io` address.
+**No certificate on the phones (optional):** some banking apps refuse to run when a custom CA certificate is installed. If that affects the user, or they prefer it, ask for a free DuckDNS name and follow **No certificate on the phone** in DeskDeck's `README.md` (installs the `Caddy` Windows service on TCP `443` and sets `"publicDomain": "<name>.duckdns.org"` under `"server"` in `config.json`). Then skip steps 3, 4 and 5, skip step 8 Option B (no `:8420` setup sheet or `deskdeck-ca.crt` install), skip `-OpenCertSettings` in step 8 Option A, and use `https://deskdeck.<name>.duckdns.org` instead of `nip.io:8443` everywhere below (ports `8420` and `8443` stop working from the phone once `server.publicDomain` is set).
 
 1. Clone DeskDeck into `<DESKDECK_DIR>` (default `C:\DeskDeck`), restrict `<DESKDECK_DIR>` with `icacls` immediately so other local Windows accounts cannot modify `server.js` or read/write secret files (`config.json`, `auth.json`, `passkeys.json`, `certs\`), and initialize `config.json` (if running `icacls` in an Administrator PowerShell under a different account, replace `${env:USERNAME}` with your real Windows username):
    ```powershell
@@ -295,9 +295,10 @@ DeskDeck also ships with its own detailed agent runbook at `skills\deskdeck-inst
    $p = Start-Process powershell -Verb RunAs -Wait -PassThru -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"<DESKDECK_DIR>\scripts\install-startup.ps1`""
    if ($p.ExitCode -ne 0) { throw "install-startup.ps1 failed with exit code $($p.ExitCode)" }
    ```
-   Verify `https://deskdeck.<DASHED_LAN_IP>.nip.io:8443` (or `https://localhost:8443`) loads cleanly in Chrome with a trusted HTTPS connection.
+   Verify `https://deskdeck.<DASHED_LAN_IP>.nip.io:8443` (or `https://localhost:8443`) loads cleanly in Chrome with a trusted HTTPS connection. On the DuckDNS path, verify `https://deskdeck.<name>.duckdns.org` instead (ports `8420` and `8443` stop working from the phone once `server.publicDomain` is set).
 8. **Install the DeskDeck Root CA certificate & standalone PWA on every Android phone**:
    - **Option A — Over ADB (USB or Wireless Debugging)**:
+     *(On the DuckDNS path, skip steps 1–2 below for CA installation; run only `npm.cmd run install:android -- -Device <SERIAL-OR-IP> -OpenBrowser` — `install:android` skips CA steps when `server.publicDomain` is enabled — or open `https://deskdeck.<name>.duckdns.org` directly in Chrome.)*
      1. Run DeskDeck's Android installer helper to verify phone-to-PC Wi-Fi reachability (`8420` & `8443`), push `deskdeck-ca.crt` to `/sdcard/Download/deskdeck-ca.crt`, and open Security Settings on the phone:
         ```powershell
         npm.cmd run install:android -- -Device <SERIAL-OR-IP> -OpenCertSettings
@@ -306,7 +307,7 @@ DeskDeck also ships with its own detailed agent runbook at `skills\deskdeck-inst
         ```powershell
         npm.cmd run install:android -- -Device <SERIAL-OR-IP> -OpenBrowser
         ```
-   - **Option B — Without ADB (Built-in HTTP Setup Sheet)**:
+   - **Option B — Without ADB (Built-in HTTP Setup Sheet, local CA path only — skip on the DuckDNS path)**:
      1. Open `http://<RESERVED_LAN_IP>:8420` in Chrome on the phone (same Wi-Fi).
      2. Tap **Install HTTPS certificate & app** on the login screen, then tap **1. Download `deskdeck-ca.crt`** (tap **Keep** if Chrome prompts).
      3. Install the downloaded CA certificate in Android Settings:
@@ -315,7 +316,7 @@ DeskDeck also ships with its own detailed agent runbook at `skills\deskdeck-inst
         - **Unlisted brands (Vivo, OPPO, OnePlus, Realme, Motorola, etc.)**: complete setup using Settings search (`CA certificate`) and record the exact menu path that worked. Once verified, ask the user before filing a GitHub issue on `https://github.com/raghavsatyadev/DeskDeck/issues/new` with only the device brand/model, OS/skin version, and exact Settings path (never include personal IPs, credentials, or cert files).
      4. Return to Chrome and tap **Open Trusted HTTPS Deck** (`https://deskdeck.<DASHED_LAN_IP>.nip.io:8443`) right inside the DeskDeck sheet.
    - **Finish PWA & Passkey install in Chrome**:
-     Confirm `https://deskdeck.<DASHED_LAN_IP>.nip.io:8443` loads securely (`HTTPS · <RESERVED_LAN_IP>`), tap **Menu (⋮) -> Install and create shortcut** (or **Add to Home screen**) **-> Install**, sign in once, and optionally tap **PC Controls -> Enable Face / Fingerprint** to register a Passkey.
+     Confirm `https://deskdeck.<DASHED_LAN_IP>.nip.io:8443` (or `https://deskdeck.<name>.duckdns.org` on the DuckDNS path) loads securely (`HTTPS · <RESERVED_LAN_IP>`), tap **Menu (⋮) -> Install and create shortcut** (or **Add to Home screen**) **-> Install**, sign in once, and optionally tap **PC Controls -> Enable Face / Fingerprint** to register a Passkey.
 
 ---
 
@@ -326,10 +327,10 @@ Run a final verification check and present a clean summary to the user:
 3. Confirm qBittorrent WebUI responds at `http://<RESERVED_LAN_IP>:<WEBUI_PORT>`, `UseUPnP=false`, Windows Firewall rule is `Private / LocalSubnet`, and list any WebUI block rules (`qBittorrent WebUI (Block Internet)` / `qBittorrent WebUI (Block Public)`).
 4. Confirm qBittorrent Search tab + plugins (`fitgirl_repacks`, `snowfl`, built-ins) work with Python.
 5. Confirm Moonfin desktop is signed in and configured.
-6. Confirm DeskDeck is running, `CN=DeskDeck` Root CA is trusted on Windows (`Cert:\LocalMachine\Root`), `Get-NetFirewallRule -DisplayName "DeskDeck LAN*"` shows the `8420`/`8443` rules, and `https://deskdeck.<DASHED_LAN_IP>.nip.io:8443` responds over HTTPS.
+6. Confirm DeskDeck is running. On the local CA path, confirm `CN=DeskDeck` Root CA is trusted on Windows (`Cert:\LocalMachine\Root`), `Get-NetFirewallRule -DisplayName "DeskDeck LAN*"` shows the `8420`/`8443` rules, and `https://deskdeck.<DASHED_LAN_IP>.nip.io:8443` responds over HTTPS. On the DuckDNS path, skip `CN=DeskDeck` and `DeskDeck LAN*`; instead confirm the `Caddy` Windows service is running, `Get-NetFirewallRule -DisplayName "Caddy LAN HTTPS (443)"` allows TCP `443` on `Private / LocalSubnet`, and `https://deskdeck.<name>.duckdns.org` responds over HTTPS.
 7. Print a **Phone Connection Card** for the user's Android phones (connected to the same Wi-Fi):
    - **Moonfin Server URL**: `http://<RESERVED_LAN_IP>:8096`
    - **qBitController Server**: Host `<RESERVED_LAN_IP>`, Port `<WEBUI_PORT>`, Protocol `HTTP`, Username `<WEBUI_USERNAME>` (enter password on phone).
-   - **DeskDeck First-Time Setup (HTTP)**: `http://<RESERVED_LAN_IP>:8420` -> tap **Install HTTPS certificate & app** to download `deskdeck-ca.crt`, trust it once in Settings, and jump to HTTPS.
-   - **DeskDeck App URL (HTTPS PWA)**: `https://deskdeck.<DASHED_LAN_IP>.nip.io:8443` (tap **Menu (⋮) -> Install and create shortcut -> Install** in Chrome).
+   - **DeskDeck First-Time Setup (local CA path only)**: `http://<RESERVED_LAN_IP>:8420` -> tap **Install HTTPS certificate & app** to download `deskdeck-ca.crt`, trust it once in Settings, and jump to HTTPS. *(Omit on the DuckDNS path — port `8420` stops working from the phone once `server.publicDomain` is set.)*
+   - **DeskDeck App URL (HTTPS PWA)**: `https://deskdeck.<DASHED_LAN_IP>.nip.io:8443` on the local CA path, or `https://deskdeck.<name>.duckdns.org` on the DuckDNS path *(do not share `nip.io:8443` when `server.publicDomain` is set)* — tap **Menu (⋮) -> Install and create shortcut -> Install** in Chrome.
 ```
